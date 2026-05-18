@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Las Máquinas que Crean — Revista Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Sans:wght@300;400;500&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream:   #f2ede4;
+  --ink:     #1c1a14;
+  --green:   #2d5a3d;
+  --green2:  #4a8c60;
+  --terra:   #c4501a;
+  --gold:    #d4a853;
+  --mist:    #8a9e91;
+  --paper:   #e8e0d0;
+  --light:   #f9f5ee;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.6;
+}
+#progress {
+  position: fixed; top:0; left:0;
+  height: 3px; width: 0;
+  background: var(--terra);
+  z-index: 1000;
+  transition: width .1s;
+}
+/* MASTHEAD */
+.masthead {
+  background: var(--ink);
+  color: var(--cream);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 48px;
+  border-bottom: 3px solid var(--terra);
+}
+.masthead-left {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  letter-spacing: 2px;
+  font-weight: 900;
+}
+.masthead-left span { color: var(--gold); }
+.masthead-right {
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--mist);
+  text-align: right;
+  line-height: 1.8;
+}
+/* HERO */
+.hero {
+  background: var(--green);
+  min-height: 90vh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  position: relative;
+  overflow: hidden;
+}
+.hero-bg { position: absolute; inset: 0; overflow: hidden; }
+#heroCanvas { width: 100%; height: 100%; display: block; opacity: 0.35; }
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  align-items: end;
+  padding: 80px 48px 60px;
+  min-height: 80vh;
+}
+.hero-title-col { display: flex; flex-direction: column; justify-content: flex-end; }
+.hero-eyebrow {
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: var(--gold);
+}
+.hero-h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(52px, 7vw, 102px);
+  font-weight: 900;
+  line-height: 0.9;
+  color: var(--cream);
+  margin-bottom: 32px;
+}
+.hero-h1 em { font-style: italic; color: var(--gold); }
+.hero-deck {
+  font-size: 17px;
+  line-height: 1.75;
+  color: rgba(242,237,228,0.72);
+  max-width: 400px;
+  margin-bottom: 36px;
+  font-weight: 300;
+}
+.hero-meta { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.hero-tag {
+  background: rgba(212,168,83,0.15);
+  border: 1px solid rgba(212,168,83,0.4);
+  color: var(--gold);
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  padding: 6px 12px;
+}
+.hero-authors {
+  font-size: 12px;
+  color: rgba(255,255,255,0.45);
+  line-height: 1.5;
+}
+.hero-vis-col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 20px;
+}
+/* Token stream */
+.token-stream { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.token-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.token {
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  animation: tokenPop 0.4s ease both;
+}
+@keyframes tokenPop {
+  from { opacity:0; transform: scale(0.7) translateY(8px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+.tok-prompt { background: rgba(196,80,26,0.3); color: #f0a07a; border: 1px solid rgba(196,80,26,0.5); }
+.tok-out    { background: rgba(212,168,83,0.2); color: #e8cc88; border: 1px solid rgba(212,168,83,0.35); }
+.tok-lbl {
+  font-family: 'Fira Code', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  padding: 4px 6px;
+}
+.hero-bottom-bar {
+  background: rgba(0,0,0,0.35);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  padding: 16px 48px;
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  flex-wrap: wrap;
+}
+.stat-item { text-align: center; }
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold);
+  display: block;
+}
+.stat-label {
+  font-family: 'Fira Code', monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase;
+}
+.stat-sep { width: 1px; height: 40px; background: rgba(255,255,255,0.12); }
+/* LAYOUT */
+.section {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 72px 48px;
+}
+.kicker {
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kicker::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.3;
+  max-width: 60px;
+}
+h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(34px, 4.5vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  margin-bottom: 28px;
+  color: var(--ink);
+}
+h2 em { font-style: italic; color: var(--terra); }
+p {
+  font-size: 16.5px;
+  line-height: 1.85;
+  color: #2e2c24;
+  margin-bottom: 20px;
+  font-weight: 300;
+}
+strong { font-weight: 500; color: var(--ink); }
+.drop::first-letter {
+  font-family: 'Playfair Display', serif;
+  font-weight: 900;
+  font-size: 78px;
+  line-height: 0.72;
+  float: left;
+  margin-right: 10px;
+  margin-top: 12px;
+  color: var(--green);
+}
+.infobox {
+  background: var(--green);
+  color: var(--cream);
+  padding: 28px 32px;
+  margin: 36px 0;
+  border-left: 4px solid var(--gold);
+}
+.infobox p { color: rgba(242,237,228,0.82); margin:0; font-size:15.5px; }
+.infobox strong { color: var(--gold); }
+.pull-quote {
+  margin: 52px 0;
+  padding: 36px 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(24px, 3.5vw, 38px);
+  font-style: italic;
+  line-height: 1.3;
+  color: var(--green);
+  text-align: center;
+}
+.pull-quote cite {
+  display: block;
+  font-size: 12px;
+  font-family: 'Fira Code', monospace;
+  letter-spacing: 3px;
+  color: var(--mist);
+  margin-top: 16px;
+  font-style: normal;
+}
+/* TYPES GRID */
+.types-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin: 40px 0;
+  background: var(--ink);
+}
+.type-card {
+  background: var(--light);
+  padding: 28px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.type-card:hover { transform: translateY(-3px); z-index: 2; }
+.type-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.type-card:nth-child(1)::before { background: var(--terra); }
+.type-card:nth-child(2)::before { background: var(--green2); }
+.type-card:nth-child(3)::before { background: var(--gold); }
+.type-card:nth-child(4)::before { background: var(--mist); }
+.type-icon { font-size: 36px; margin-bottom: 12px; display: block; }
+.type-card h4 {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.type-card p { font-size: 13.5px; line-height: 1.55; color: #5a5646; margin:0; }
+.type-example {
+  margin-top: 12px;
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--terra);
+  background: rgba(196,80,26,0.07);
+  padding: 4px 8px;
+  display: inline-block;
+}
+/* FLOW */
+.flow-section {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 70px 0;
+}
+.flow-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 48px;
+}
+.flow-section h2 { color: var(--cream); }
+.flow-section h2 em { color: var(--gold); }
+.flow-section .kicker { color: var(--gold); }
+.flow-section p { color: rgba(242,237,228,0.7); }
+.flow-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  margin: 40px 0;
+}
+.flow-step {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  padding: 24px 16px;
+  text-align: center;
+  transition: background 0.3s;
+}
+.flow-step:hover { background: rgba(255,255,255,0.08); }
+.flow-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 42px;
+  font-weight: 900;
+  color: rgba(212,168,83,0.25);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.flow-step h4 {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+.flow-step p { font-size: 13px; line-height: 1.55; margin: 0; color: rgba(242,237,228,0.5); }
+
+/* TIMELINE */
+.timeline-section { background: var(--cream); padding: 72px 0; }
+.timeline-inner { max-width: 960px; margin: 0 auto; padding: 0 48px; }
+.tl {
+  position: relative;
+  margin-top: 40px;
+  padding-left: 50px;
+}
+.tl::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--terra), var(--green), var(--gold));
+}
+.tl-item {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 20px;
+  margin-bottom: 34px;
+  opacity: 0;
+  transform: translateX(-16px);
+  transition: all 0.5s;
+}
+.tl-item.vis { opacity: 1; transform: none; }
+.tl-year {
+  font-family: 'Playfair Display', serif;
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--terra);
+  text-align: right;
+  line-height: 1.1;
+  position: relative;
+}
+.tl-year::after {
+  content: '';
+  position: absolute;
+  right: -32px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--terra);
+  border: 2px solid var(--cream);
+}
+.tl-body h4 {
+  font-family: 'Playfair Display', serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.tl-body p { font-size: 14.5px; color: #7a7666; margin: 0; line-height: 1.6; }
+/* IMPL */
+.impl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 40px 0; }
+.impl-card { padding: 28px 24px; border: 1.5px solid; }
+.impl-card.pos { border-color: var(--green2); background: rgba(74,140,96,0.04); }
+.impl-card.neg { border-color: var(--terra); background: rgba(196,80,26,0.04); }
+.impl-card h4 {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+.impl-card.pos h4 { color: var(--green); }
+.impl-card.neg h4 { color: var(--terra); }
+.impl-card ul { padding-left: 18px; }
+.impl-card ul li { font-size: 14.5px; line-height: 1.65; color: #4a4838; margin-bottom: 8px; }
+/* QUIZ */
+.quiz-section { background: var(--green); color: var(--cream); padding: 70px 0; }
+.quiz-inner { max-width: 960px; margin: 0 auto; padding: 0 48px; }
+.quiz-section h2 { color: var(--cream); }
+.quiz-section h2 em { color: var(--gold); }
+.quiz-section .kicker { color: var(--gold); }
+.q-block { margin-bottom: 34px; }
+.q-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  color: var(--cream);
+  line-height: 1.45;
+}
+.q-opts { display: flex; flex-direction: column; gap: 9px; }
+.q-btn {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: rgba(242,237,228,0.8);
+  text-align: left;
+  padding: 12px 18px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 300;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 1px;
+}
+.q-btn:hover:not(:disabled) { background: rgba(255,255,255,0.12); color: white; }
+.q-btn.correct { background: rgba(74,140,96,0.4); border-color: var(--green2); color: #b6eac8; }
+.q-btn.wrong   { background: rgba(196,80,26,0.35); border-color: var(--terra); color: #f5b99e; }
+.q-btn:disabled { cursor: default; }
+.q-fb {
+  margin-top: 10px;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--gold);
+  min-height: 18px;
+}
+.score-wrap { display: none; text-align: center; padding: 40px 0 10px; }
+.score-big {
+  font-family: 'Playfair Display', serif;
+  font-size: 100px;
+  font-weight: 900;
+  color: var(--gold);
+  line-height: 1;
+}
+.score-sub {
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: rgba(255,255,255,0.4);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.score-msg {
+  font-size: 17px;
+  color: rgba(242,237,228,0.8);
+  margin-top: 20px;
+  line-height: 1.7;
+  font-weight: 300;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.see-score-btn {
+  display: none;
+  margin-top: 28px;
+  background: var(--gold);
+  color: var(--ink);
+  border: none;
+  padding: 14px 40px;
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.see-score-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(212,168,83,0.4); }
+/* COLOFÓN */
+.colofon {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 56px 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+  flex-wrap: wrap;
+  border-top: 4px solid var(--terra);
+}
+.colofon-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+.colofon-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--cream);
+  line-height: 1.1;
+}
+.colofon-name span { color: var(--gold); }
+.colofon-sub {
+  margin-top: 8px;
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.3);
+  line-height: 2;
+}
+.credit-badge {
+  background: var(--green);
+  padding: 20px 28px;
+  font-family: 'Fira Code', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: rgba(255,255,255,0.6);
+  line-height: 2.2;
+  text-align: center;
+  text-transform: uppercase;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.credit-badge strong {
+  display: block;
+  color: var(--gold);
+  font-size: 13px;
+  margin-bottom: 4px;
+  letter-spacing: 1px;
+}
+/* REVEAL */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s, transform 0.6s; }
+.reveal.vis { opacity: 1; transform: none; }
+/* RESPONSIVE */
+@media (max-width: 720px) {
+  .masthead { padding: 12px 20px; }
+  .hero-content { grid-template-columns: 1fr; padding: 60px 24px 40px; }
+  .hero-vis-col { display: none; }
+  .hero-bottom-bar { padding: 14px 24px; gap: 20px; }
+  .section, .flow-inner, .timeline-inner, .quiz-inner { padding: 52px 24px; }
+  .types-grid { grid-template-columns: 1fr 1fr; }
+  .flow-steps { grid-template-columns: 1fr; }
+  .impl-grid { grid-template-columns: 1fr; }
+  .colofon { padding: 40px 24px; }
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="masthead">
+  <div class="masthead-left">Revista<span>·</span>Digital</div>
+  <div class="masthead-right">
+    COLEGIO SECUNDARIO TINTINA<br>
+    SANTIAGO DEL ESTERO · 2026
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-bg"><canvas id="heroCanvas"></canvas></div>
+  <div class="hero-content">
+    <div class="hero-title-col">
+      <div class="hero-eyebrow">Inteligencia Artificial</div>
+      <h1 class="hero-h1">Las<br>Máquinas<br>que <em>Crean</em></h1>
+      <p class="hero-deck">
+        Texto, imágenes, música, código. La IA generativa está redefiniendo qué significa 
+        "crear" — y abre preguntas que nadie tiene del todo respondidas.
+      </p>
+      <div class="hero-meta">
+        <div class="hero-tag">IA Generativa</div>
+        <div class="hero-tag">10 min de lectura</div>
+        <div class="hero-authors">
+          Realizado por estudiantes de la<br>
+          <strong style="color:rgba(255,255,255,0.7)">Tecnicatura Superior en Ciencias de Datos e IA</strong>
+        </div>
+      </div>
+    </div>
+    <div class="hero-vis-col">
+      <div class="token-stream" id="tokenStream"></div>
+    </div>
+  </div>
+  <div class="hero-bottom-bar">
+    <div class="stat-item">
+      <span class="stat-num">1.8T</span>
+      <span class="stat-label">Parámetros · GPT-4</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat-item">
+      <span class="stat-num">100M</span>
+      <span class="stat-label">Usuarios en 2 meses</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat-item">
+      <span class="stat-num">2017</span>
+      <span class="stat-label">Nace el Transformer</span>
+    </div>
+    <div class="stat-sep"></div>
+    <div class="stat-item">
+      <span class="stat-num">2022</span>
+      <span class="stat-label">El gran salto</span>
+    </div>
+  </div>
+</section>
+
+<!-- INTRO -->
+<div class="section">
+  <div class="kicker reveal">Parte I · El fenómeno</div>
+  <h2 class="reveal">Una nueva forma<br>de <em>inteligencia</em></h2>
+  <p class="drop reveal">
+    En noviembre de 2022, OpenAI lanzó ChatGPT al público. En solo dos meses alcanzó 
+    100 millones de usuarios — algo que a Instagram le llevó dos años y medio. De la noche 
+    a la mañana, la inteligencia artificial dejó de ser un tema de laboratorio para convertirse 
+    en algo que cualquier persona puede usar desde el celular.
+  </p>
+  <p class="reveal">
+    Pero ¿qué es exactamente la <strong>IA generativa</strong>? Es un tipo de inteligencia 
+    artificial capaz de <em>producir contenido nuevo</em>: texto, imágenes, música, código, 
+    videos. No busca información en una base de datos — la genera, palabra por palabra, 
+    píxel por píxel, a partir de patrones aprendidos en enormes volúmenes de datos.
+  </p>
+  <div class="infobox reveal">
+    <p><strong>💡 Para entender la escala:</strong> GPT-4 fue entrenado con aproximadamente 
+    el equivalente a 300 millones de libros. Todo ese texto, procesado durante semanas en 
+    miles de chips especializados, permitió que el modelo aprendiera el lenguaje humano 
+    con una profundidad sin precedentes.</p>
+  </div>
+
+  <div class="kicker reveal" style="margin-top:52px;">Parte II · Los tipos</div>
+  <h2 class="reveal">¿Qué puede <em>generar</em><br>una IA hoy?</h2>
+  <p class="reveal">La IA generativa no es una sola tecnología — es una familia de modelos, cada uno especializado en un tipo de contenido diferente.</p>
+
+  <div class="types-grid reveal">
+    <div class="type-card">
+      <span class="type-icon">✍️</span>
+      <h4>Texto</h4>
+      <p>Escribe artículos, responde preguntas, traduce idiomas y genera código fuente.</p>
+      <span class="type-example">GPT-4 · Claude · Gemini</span>
+    </div>
+    <div class="type-card">
+      <span class="type-icon">🎨</span>
+      <h4>Imágenes</h4>
+      <p>Crea ilustraciones, fotos y obras de arte a partir de una descripción en texto.</p>
+      <span class="type-example">DALL-E · Midjourney · Stable Diffusion</span>
+    </div>
+    <div class="type-card">
+      <span class="type-icon">🎵</span>
+      <h4>Audio y Música</h4>
+      <p>Compone canciones completas, clona voces y genera efectos de sonido realistas.</p>
+      <span class="type-example">Suno · ElevenLabs · MusicLM</span>
+    </div>
+    <div class="type-card">
+      <span class="type-icon">🎬</span>
+      <h4>Video</h4>
+      <p>Genera clips de video desde texto, anima imágenes y produce escenas nunca filmadas.</p>
+      <span class="type-example">Sora · Runway · Kling</span>
+    </div>
+  </div>
+
+  <div class="pull-quote reveal">
+    "Por primera vez en la historia, una máquina puede crear algo que no existía antes — y hacerlo en segundos."
+    <cite>— El desafío que define nuestra época</cite>
+  </div>
+</div>
+
+<!-- CÓMO FUNCIONA -->
+<section class="flow-section">
+  <div class="flow-inner">
+    <div class="kicker reveal">Parte III · La mecánica</div>
+    <h2 class="reveal">¿Cómo genera texto<br>una <em>IA</em>?</h2>
+    <p class="reveal" style="max-width:640px;">
+      Los modelos de lenguaje no "piensan" como nosotros. Trabajan con probabilidades: 
+      dado todo el texto anterior, ¿cuál es la siguiente palabra más probable? Este proceso 
+      simple, repetido miles de veces, produce texto sorprendentemente coherente y creativo.
+    </p>
+    <div class="flow-steps reveal">
+      <div class="flow-step">
+        <div class="flow-num">01</div>
+        <h4>Tokenización</h4>
+        <p>El texto se divide en tokens — fragmentos de palabras que el modelo procesa numéricamente.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">02</div>
+        <h4>Embeddings</h4>
+        <p>Cada token se convierte en un vector de miles de números que captura su significado.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">03</div>
+        <h4>Transformer</h4>
+        <p>La arquitectura central procesa todas las relaciones entre tokens usando "atención".</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">04</div>
+        <h4>Predicción</h4>
+        <p>El modelo calcula cuál token viene a continuación con mayor probabilidad.</p>
+      </div>
+      <div class="flow-step">
+        <div class="flow-num">05</div>
+        <h4>Decodificación</h4>
+        <p>El token elegido se convierte en texto y se agrega al contexto. El proceso se repite.</p>
+      </div>
+    </div>
+    <div class="infobox reveal" style="margin-top:0; border-left-color:#4a8c60;">
+      <p><strong>🔍 ¿Qué es la "atención"?</strong> La innovación clave del Transformer 
+      (Google, 2017) es el mecanismo de auto-atención: el modelo puede relacionar cualquier 
+      parte del texto con cualquier otra, sin importar la distancia. Así puede entender que 
+      "ella" en la última oración se refiere a "María" que apareció diez párrafos antes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- IMPLICANCIAS -->
+<div class="section">
+  <div class="kicker reveal">Parte IV · El debate</div>
+  <h2 class="reveal">Oportunidades<br>y <em>riesgos</em></h2>
+  <p class="reveal">
+    Como toda tecnología poderosa, la IA generativa tiene un enorme potencial para mejorar 
+    la vida de las personas — pero también plantea riesgos serios que la sociedad está 
+    empezando a enfrentar.
+  </p>
+  <div class="impl-grid reveal">
+    <div class="impl-card pos">
+      <h4>✅ Oportunidades</h4>
+      <ul>
+        <li>Acceso a educación personalizada para cualquier estudiante del mundo.</li>
+        <li>Diagnósticos médicos más precisos y accesibles en zonas rurales.</li>
+        <li>Traducción automática que rompe barreras de idioma y conocimiento.</li>
+        <li>Herramientas que amplifican la creatividad de artistas y escritores.</li>
+        <li>Automatización de tareas repetitivas, liberando tiempo para actividades creativas.</li>
+      </ul>
+    </div>
+    <div class="impl-card neg">
+      <h4>⚠️ Riesgos</h4>
+      <ul>
+        <li><em>Deepfakes</em>: videos y audios falsos de personas reales usados para engañar.</li>
+        <li>Desinformación masiva generada de forma automática y a bajo costo.</li>
+        <li>Pérdida de empleos en sectores creativos y de procesamiento de datos.</li>
+        <li>Plagio y deshonestidad académica impulsados por herramientas de IA.</li>
+        <li>Sesgos en los datos de entrenamiento que se amplifican en las respuestas.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- TIMELINE -->
+<section class="timeline-section">
+  <div class="timeline-inner">
+    <div class="kicker reveal">Parte V · Historia</div>
+    <h2 class="reveal">La evolución de la<br>IA <em>Generativa</em></h2>
+    <div class="tl">
+      <div class="tl-item">
+        <div class="tl-year">2014</div>
+        <div class="tl-body">
+          <h4>Las GANs — El primer gran salto</h4>
+          <p>Ian Goodfellow inventa las Redes Generativas Adversarias: dos redes que se desafían mutuamente hasta producir imágenes increíblemente realistas.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2017</div>
+        <div class="tl-body">
+          <h4>"Attention Is All You Need"</h4>
+          <p>Google presenta el paper que introduce la arquitectura Transformer — la base de todos los modelos de lenguaje modernos. Uno de los artículos más influyentes de la historia de la informática.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2020</div>
+        <div class="tl-body">
+          <h4>GPT-3: 175.000 millones de parámetros</h4>
+          <p>OpenAI lanza un modelo que escribe artículos, poemas y código de calidad sorprendente, demostrando que el escalado trae capacidades emergentes inesperadas.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2021</div>
+        <div class="tl-body">
+          <h4>DALL-E: imágenes desde texto</h4>
+          <p>OpenAI presenta el primer modelo capaz de generar imágenes fotorrealistas a partir de una descripción escrita en lenguaje natural.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2022</div>
+        <div class="tl-body">
+          <h4>ChatGPT: la IA llega al gran público</h4>
+          <p>El lanzamiento más disruptivo en la historia reciente de la tecnología: 100 millones de usuarios en 2 meses. La IA generativa se vuelve viral.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2024</div>
+        <div class="tl-body">
+          <h4>IA multimodal y generación de video</h4>
+          <p>Los modelos procesan texto, imagen y audio simultáneamente. Sora (OpenAI) genera clips de video realistas de 60 segundos desde texto.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year" style="color:var(--green);">Hoy</div>
+        <div class="tl-body">
+          <h4>Agentes autónomos de IA</h4>
+          <p>Los modelos ya no solo responden preguntas: navegan la web, escriben y ejecutan código, gestionan archivos y completan tareas complejas de forma autónoma.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="quiz-section">
+  <div class="quiz-inner">
+    <div class="kicker">¿Cuánto aprendiste?</div>
+    <h2>El <em>quiz</em> del artículo</h2>
+    <div id="quizWrap">
+      <div class="q-block">
+        <div class="q-text">1. ¿Cómo se llama la arquitectura que revolucionó los modelos de lenguaje en 2017?</div>
+        <div class="q-opts">
+          <button class="q-btn" onclick="qa(this,false,1,'No. Las GANs son para generación de imágenes, no para lenguaje.')">GAN (Red Generativa Adversaria)</button>
+          <button class="q-btn" onclick="qa(this,true,1,'¡Correcto! El paper Attention Is All You Need (Google, 2017) introdujo el Transformer, la base de GPT, Claude y todos los LLMs modernos.')">Transformer</button>
+          <button class="q-btn" onclick="qa(this,false,1,'No. Las RNN son anteriores y tienen limitaciones que el Transformer vino a resolver.')">RNN (Red Neuronal Recurrente)</button>
+        </div>
+        <div class="q-fb" id="qf1"></div>
+      </div>
+      <div class="q-block">
+        <div class="q-text">2. ¿Cuánto tiempo tardó ChatGPT en alcanzar 100 millones de usuarios?</div>
+        <div class="q-opts">
+          <button class="q-btn" onclick="qa(this,false,2,'No. Aunque fue impresionante, fue incluso más rápido que eso.')">6 meses</button>
+          <button class="q-btn" onclick="qa(this,true,2,'¡Exacto! Dos meses fue el tiempo récord, superando a cualquier producto tecnológico de la historia.')">2 meses</button>
+          <button class="q-btn" onclick="qa(this,false,2,'No. 2 años tardó Instagram, uno de los productos con los que se compara el crecimiento de ChatGPT.')">2 años</button>
+        </div>
+        <div class="q-fb" id="qf2"></div>
+      </div>
+      <div class="q-block">
+        <div class="q-text">3. ¿Qué son los "deepfakes"?</div>
+        <div class="q-opts">
+          <button class="q-btn" onclick="qa(this,false,3,'No. Eso describe otra problemática de privacidad en IA, no los deepfakes.')">Sistemas de IA que ocultan sus datos de entrenamiento</button>
+          <button class="q-btn" onclick="qa(this,false,3,'No. El aprendizaje profundo es la tecnología base, pero deepfakes es un uso específico y problemático.')">Redes neuronales de aprendizaje profundo</button>
+          <button class="q-btn" onclick="qa(this,true,3,'¡Correcto! Los deepfakes son videos, audios o imágenes falsas creadas con IA que simulan a personas reales haciendo o diciendo cosas que nunca ocurrieron.')">Videos o audios falsos creados con IA que simulan a personas reales</button>
+        </div>
+        <div class="q-fb" id="qf3"></div>
+      </div>
+      <div class="q-block">
+        <div class="q-text">4. ¿Cuál es el componente clave que hace tan poderosos a los Transformers?</div>
+        <div class="q-opts">
+          <button class="q-btn" onclick="qa(this,false,4,'No. La velocidad es consecuencia del hardware, no del componente arquitectónico clave.')">La velocidad de procesamiento de las GPUs</button>
+          <button class="q-btn" onclick="qa(this,true,4,'¡Exacto! El mecanismo de auto-atención permite al modelo relacionar cualquier parte del texto con cualquier otra, captando contexto a larga distancia.')">El mecanismo de atención (self-attention)</button>
+          <button class="q-btn" onclick="qa(this,false,4,'No. La cantidad de parámetros importa, pero el avance arquitectónico clave del Transformer es el mecanismo de atención.')">La cantidad de parámetros del modelo</button>
+        </div>
+        <div class="q-fb" id="qf4"></div>
+      </div>
+      <button class="see-score-btn" id="seeScoreBtn" onclick="showFinalScore()">Ver mi resultado →</button>
+    </div>
+    <div class="score-wrap" id="scoreWrap">
+      <div class="score-big" id="scoreBig"></div>
+      <div class="score-sub">respuestas correctas</div>
+      <div class="score-msg" id="scoreMsg"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CIERRE -->
+<div class="section" style="text-align:center; padding-bottom: 80px;">
+  <div class="kicker reveal" style="justify-content:center;">Para terminar</div>
+  <h2 class="reveal" style="text-align:center;">No es magia.<br>Es matemática <em>y futuro.</em></h2>
+  <p class="reveal" style="max-width:560px; margin:0 auto 20px;">
+    La IA generativa no reemplaza la creatividad humana — la amplifica. Como con cualquier 
+    herramienta poderosa, lo que importa es quién la usa, para qué, y con qué criterio. 
+    Entender cómo funciona no es solo para ingenieros: es para cualquier ciudadano del siglo XXI.
+  </p>
+  <p class="reveal" style="max-width:560px; margin:0 auto; color:var(--terra); font-weight:500;">
+    Ese es, exactamente, el proyecto de la Tecnicatura en Ciencias de Datos e Inteligencia 
+    Artificial: formar las personas que van a dar forma a ese futuro.
+  </p>
+</div>
+
+<!-- COLOFÓN -->
+<footer class="colofon">
+  <div>
+    <div class="colofon-brand">Publicado en</div>
+    <div class="colofon-name">Revista<span>·</span>Digital</div>
+    <div class="colofon-sub">
+      COLEGIO SECUNDARIO TINTINA<br>
+      SANTIAGO DEL ESTERO · ARGENTINA<br>
+      FM VOCES EN EL AIRE 95.5 MHz
+    </div>
+  </div>
+  <div class="credit-badge">
+    <strong>Realizado por</strong>
+    Estudiantes de la<br>
+    Tecnicatura Superior en<br>
+    Ciencias de Datos e<br>
+    Inteligencia Artificial<br>
+    <br>
+    <span style="color:rgba(255,255,255,0.3);font-size:9px;">EDICIÓN 2026 - TODOS LOS DERECHOS RESERVADOS PARA EL COLEGIO SECUNDARIO TINTINA Y LA TECNICATURA SUPERIOR EN CIENCIAS DE DATOS E IA</span>
+  </div>
+  <div>
+    <div class="colofon-brand">Tecnología que transforma</div>
+    <div style="font-family:'Playfair Display',serif;font-size:18px;font-style:italic;color:rgba(255,255,255,0.5);margin-top:6px;line-height:1.4;">"El futuro<br>ya llegó."</div>
+  </div>
+</footer>
+
+<script>
+// PROGRESS
+window.addEventListener('scroll', () => {
+  const p = window.scrollY / (document.body.scrollHeight - innerHeight) * 100;
+  document.getElementById('progress').style.width = p + '%';
+});
+
+// REVEAL
+const ro = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) e.target.classList.add('vis');
+}), { threshold: 0.1 });
+document.querySelectorAll('.reveal, .tl-item').forEach(el => ro.observe(el));
+
+// HERO CANVAS
+const hc = document.getElementById('heroCanvas');
+const hx = hc.getContext('2d');
+let cols = [];
+
+function initHC() {
+  hc.width = hc.offsetWidth * devicePixelRatio;
+  hc.height = hc.offsetHeight * devicePixelRatio;
+  hx.scale(devicePixelRatio, devicePixelRatio);
+  const W = hc.offsetWidth, H = hc.offsetHeight;
+  const fs = 13;
+  cols = Array.from({ length: Math.floor(W / fs) }, (_, i) => ({
+    x: i * fs,
+    y: Math.random() * H,
+    speed: 0.4 + Math.random() * 1.1,
+    chars: '01アイウエカキクabcxyz→←∑∂∇'.split('')
+  }));
+}
+
+function drawHC() {
+  const W = hc.offsetWidth, H = hc.offsetHeight;
+  hx.fillStyle = 'rgba(45,90,61,0.18)';
+  hx.fillRect(0, 0, W, H);
+  hx.font = '12px Fira Code, monospace';
+  cols.forEach(col => {
+    const char = col.chars[Math.floor(Math.random() * col.chars.length)];
+    hx.fillStyle = `rgba(212,168,83,${0.1 + Math.random() * 0.25})`;
+    hx.fillText(char, col.x, col.y);
+    col.y += col.speed;
+    if (col.y > H) col.y = -14;
+  });
+  requestAnimationFrame(drawHC);
+}
+
+// TOKEN STREAM
+const prompts = [
+  ['¿Cómo', 'funciona', 'la', 'IA?'],
+  ['Escribí', 'un', 'poema', 'sobre', 'el', 'futuro'],
+  ['Traduce', 'este', 'texto'],
+  ['Generá', 'código', 'Python']
+];
+const outputs = [
+  ['La', 'IA', 'usa', 'redes', 'neuronales...'],
+  ['Bajo', 'el', 'sol', 'digital...'],
+  ['How', 'does', 'AI', 'work?'],
+  ['import', 'torch', '...']
+];
+let tsIdx = 0;
+
+function buildTS() {
+  const c = document.getElementById('tokenStream');
+  if (!c) return;
+  c.innerHTML = '';
+  const p = prompts[tsIdx % prompts.length];
+  const o = outputs[tsIdx % outputs.length];
+  tsIdx++;
+
+  const r1 = document.createElement('div'); r1.className = 'token-row';
+  const l1 = document.createElement('span'); l1.className = 'tok-lbl'; l1.style.color = 'rgba(196,80,26,0.4)'; l1.textContent = 'PROMPT →'; r1.appendChild(l1);
+  p.forEach((w, i) => setTimeout(() => { const t = document.createElement('span'); t.className = 'token tok-prompt'; t.textContent = w; r1.appendChild(t); }, i * 120));
+  c.appendChild(r1);
+
+  const r2 = document.createElement('div'); r2.className = 'token-row';
+  const l2 = document.createElement('span'); l2.className = 'tok-lbl'; l2.style.color = 'rgba(212,168,83,0.4)'; l2.textContent = 'OUTPUT →'; r2.appendChild(l2);
+  o.forEach((w, i) => setTimeout(() => { const t = document.createElement('span'); t.className = 'token tok-out'; t.textContent = w; r2.appendChild(t); }, p.length * 120 + 300 + i * 140));
+  c.appendChild(r2);
+}
+
+setInterval(buildTS, 5000);
+
+// QUIZ
+let qAns = {}, qDone = {};
+
+function qa(btn, correct, n, fb) {
+  if (qDone[n]) return;
+  qDone[n] = true; qAns[n] = correct;
+  btn.parentElement.querySelectorAll('.q-btn').forEach(b => {
+    b.disabled = true;
+    if (b === btn) b.classList.add(correct ? 'correct' : 'wrong');
+  });
+  document.getElementById('qf' + n).textContent = (correct ? '✓ ' : '✗ ') + fb;
+  if (Object.keys(qDone).length === 4)
+    document.getElementById('seeScoreBtn').style.display = 'inline-block';
+}
+
+function showFinalScore() {
+  const c = Object.values(qAns).filter(Boolean).length;
+  document.getElementById('quizWrap').style.display = 'none';
+  document.getElementById('scoreWrap').style.display = 'block';
+  document.getElementById('scoreBig').textContent = c + '/4';
+  const msgs = ['No te desanimés. ¡Releé el artículo y volvé a intentarlo!',
+    'Buen primer intento. Algunos conceptos están por asentarse.',
+    '¡Bien! Entendés los conceptos fundamentales.',
+    '¡Muy bien! Tenés una comprensión sólida del tema.',
+    '🏆 ¡Perfecto! Dominás el artículo. ¿Ya pensaste en sumarte a la Tecnicatura?'];
+  document.getElementById('scoreMsg').textContent = msgs[c];
+}
+
+// INIT
+window.addEventListener('load', () => { initHC(); drawHC(); buildTS(); });
+window.addEventListener('resize', initHC);
+</script>
+</body>
+</html>
